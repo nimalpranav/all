@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fraction Wall — Infinity Untangle Advanced</title>
+  <style>
+    :root{
+      --bg1: #030617;
+      --bg2: #0b132b;
+      --accent1: #7ef7e6;
+      --accent2: #a78bfa;
+      --accent3: #f472b6;
+      --muted: rgba(255,255,255,0.1);
+    }
+    body{
+      margin:0; height:100vh; background:linear-gradient(160deg,var(--bg1),var(--bg2)); color:white; font-family:Inter,Roboto,sans-serif; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    }
+    header{display:flex;flex-direction:column;align-items:center;text-align:center;}
+    h1{margin:0;font-size:2rem;color:var(--accent1)}
+    h2{margin:0;font-size:1rem;color:var(--accent2)}
+    #controls{margin:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+    button,input,select{border:none;border-radius:8px;padding:6px 12px;font-size:1rem;}
+    button{background:linear-gradient(90deg,var(--accent1),var(--accent2));cursor:pointer;font-weight:600;color:#021428;}
+    input[type=number]{width:60px;}
+    #wall{margin-top:10px;display:flex;flex-direction:column;align-items:center;overflow-y:auto;max-height:70vh;width:90%;}
+    .row{display:flex;width:100%;margin:4px 0;}
+    .cell{flex:1;margin:2px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;transition:transform .3s,box-shadow .3s;position:relative;}
+    .cell:hover{transform:scale(1.05);box-shadow:0 0 15px var(--accent2);}
+    .highlight{outline:3px solid var(--accent1);transform:scale(1.1)!important;z-index:2;}
+    .seg-0{background:linear-gradient(135deg,rgba(126,247,230,0.2),rgba(167,139,250,0.2));}
+    .seg-1{background:linear-gradient(135deg,rgba(167,139,250,0.2),rgba(244,114,182,0.2));}
+    .seg-2{background:linear-gradient(135deg,rgba(244,114,182,0.2),rgba(126,247,230,0.2));}
+    #info{margin-top:15px;text-align:center;}
+    #canvas-bg{position:absolute;top:0;left:0;width:100%;height:100%;z-index:-1;}
+  </style>
+</head>
+<body>
+  <canvas id="canvas-bg"></canvas>
+  <header>
+    <h1>Fraction Wall — Infinity Untangle Advanced</h1>
+    <h2>Interactive visual math playground</h2>
+    <div id="controls">
+      <label>Rows:<input type="number" id="rows" min="1" max="20" value="10"></label>
+      <label>Show decimals:<input type="checkbox" id="decimals"></label>
+      <button id="regen">Generate</button>
+      <button id="quiz">Start Quiz</button>
+      <button id="theme">Switch Theme</button>
+    </div>
+  </header>
+  <div id="wall"></div>
+  <div id="info">Click a fraction to see equivalents</div>
+  <script>
+    const wall=document.getElementById('wall');
+    const info=document.getElementById('info');
+    const rowsInput=document.getElementById('rows');
+    const decimals=document.getElementById('decimals');
+    const regen=document.getElementById('regen');
+    const quiz=document.getElementById('quiz');
+    const theme=document.getElementById('theme');
+
+    function gcd(a,b){return b?gcd(b,a%b):a;}
+    function simplify(n,d){const g=gcd(n,d);return[n/g,d/g];}
+
+    function buildWall(r){
+      wall.innerHTML='';
+      for(let i=1;i<=r;i++){
+        const row=document.createElement('div');
+        row.className='row';
+        for(let j=1;j<=i;j++){
+          const cell=document.createElement('div');
+          cell.className='cell seg-'+(j%3);
+          cell.dataset.num=j;cell.dataset.den=i;
+          cell.textContent=decimals.checked?(j/i).toFixed(2):(j+'/'+i);
+          cell.onclick=()=>highlight(j,i);
+          row.appendChild(cell);
+        }
+        wall.appendChild(row);
+      }
+    }
+
+    function highlight(n,d){
+      const [sn,sd]=simplify(n,d);
+      info.innerHTML=`<strong>${n}/${d}</strong> simplified to <strong>${sn}/${sd}</strong> (${(n/d).toFixed(4)})`;
+      const cells=document.querySelectorAll('.cell');
+      cells.forEach(c=>{
+        const nn=+c.dataset.num,dd=+c.dataset.den;
+        c.classList.toggle('highlight',nn*d===dd*n);
+      });
+    }
+
+    regen.onclick=()=>buildWall(+rowsInput.value);
+    decimals.onchange=()=>buildWall(+rowsInput.value);
+    document.addEventListener('keydown',e=>{if(e.key==='r')buildWall(+rowsInput.value);});
+
+    buildWall(10);
+
+    // Quiz mode
+    quiz.onclick=()=>{
+      const total=+rowsInput.value;
+      const rn=Math.ceil(Math.random()*total);
+      const num=Math.ceil(Math.random()*rn);
+      const [sn,sd]=simplify(num,rn);
+      const answer=prompt(`Simplify ${num}/${rn}`);
+      if(answer===`${sn}/${sd}`)alert('✅ Correct!');else alert(`❌ Wrong. Correct: ${sn}/${sd}`);
+    };
+
+    // Theme switcher
+    let dark=true;
+    theme.onclick=()=>{
+      dark=!dark;
+      document.body.style.background=dark?'linear-gradient(160deg,var(--bg1),var(--bg2))':'linear-gradient(160deg,#fefefe,#e0e0ff)';
+      document.body.style.color=dark?'white':'black';
+    };
+
+    // Animated Infinity background
+    const canvas=document.getElementById('canvas-bg');
+    const ctx=canvas.getContext('2d');
+    function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+    window.onresize=resize;resize();
+    let t=0;
+    function loop(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.strokeStyle='rgba(126,247,230,0.2)';
+      ctx.lineWidth=2;ctx.beginPath();
+      for(let x=0;x<canvas.width;x+=10){
+        const y=canvas.height/2+Math.sin(x/100+t)*50*Math.cos(t/2);
+        ctx.lineTo(x,y);
+      }
+      ctx.stroke();t+=0.03;requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>

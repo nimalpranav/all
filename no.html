@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fraction Wall — Infinity Untangle Quantum</title>
+  <style>
+    :root{
+      --bg1:#02010a;--bg2:#0d0221;--accent1:#f0f;--accent2:#0ff;--accent3:#8ef6e4;--glow:rgba(255,255,255,0.4);
+    }
+    body{margin:0;overflow:hidden;height:100vh;font-family:'Poppins',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;background:radial-gradient(circle at top,var(--bg1),var(--bg2));position:relative;}
+    header{text-align:center;z-index:5;}
+    h1{font-size:2.7rem;background:linear-gradient(90deg,var(--accent1),var(--accent2));background-clip:text;color:transparent;text-shadow:0 0 25px var(--accent1);}
+    #controls{margin:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+    button,input{border:none;border-radius:10px;padding:8px 14px;font-weight:600;font-size:1rem;cursor:pointer;backdrop-filter:blur(6px);}
+    button{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#000;transition:all .3s ease;}
+    button:hover{transform:scale(1.1);box-shadow:0 0 20px var(--accent2);}
+    #wall{display:flex;flex-direction:column;align-items:center;overflow-y:auto;max-height:60vh;width:90%;scrollbar-width:none;margin-top:10px;}
+    .row{display:flex;width:100%;margin:3px 0;}
+    .cell{flex:1;margin:2px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;color:#fff;transition:transform .25s,box-shadow .25s,filter .25s;position:relative;}
+    .cell:hover{transform:scale(1.08);filter:brightness(1.3);}
+    .highlight{box-shadow:0 0 25px var(--accent3),inset 0 0 15px var(--accent3);transform:scale(1.15);}
+    .seg-0{background:linear-gradient(135deg,#8ef6e422,#f0f2);} .seg-1{background:linear-gradient(135deg,#0ff2,#8ef6e422);} .seg-2{background:linear-gradient(135deg,#f0f2,#0ff2);}  
+    #info{margin-top:10px;text-align:center;z-index:5;}
+    #canvas-bg{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;}
+    #hud{position:absolute;top:10px;right:10px;background:rgba(0,0,0,0.4);padding:10px;border-radius:10px;backdrop-filter:blur(6px);font-weight:600;}
+  </style>
+</head>
+<body>
+<canvas id="canvas-bg"></canvas>
+<header>
+  <h1>Fraction Wall — Infinity Untangle Quantum</h1>
+  <div id="controls">
+    <label>Rows:<input id="rows" type="number" min="1" max="30" value="12"></label>
+    <button id="regen">Generate</button>
+    <button id="quiz">Challenge</button>
+    <button id="auto">Auto Mode</button>
+    <button id="theme">Switch Theme</button>
+    <button id="leader">Leaderboard</button>
+  </div>
+</header>
+<div id="hud">Score: <span id="score">0</span> | Time: <span id="time">60</span>s</div>
+<div id="wall"></div>
+<div id="info">Hover or click a segment to reveal equivalent fractions.</div>
+<script>
+const wall=document.getElementById('wall');
+const rows=document.getElementById('rows');
+const scoreEl=document.getElementById('score');
+const timeEl=document.getElementById('time');
+const info=document.getElementById('info');
+let score=0,auto=false,dark=true,time=60,interval;
+function gcd(a,b){return b?gcd(b,a%b):a;}
+function simplify(n,d){const g=gcd(n,d);return[n/g,d/g];}
+function build(r){wall.innerHTML='';for(let i=1;i<=r;i++){const row=document.createElement('div');row.className='row';for(let j=1;j<=i;j++){const c=document.createElement('div');c.className='cell seg-'+(j%3);c.dataset.num=j;c.dataset.den=i;c.textContent=j+'/'+i;c.onmouseenter=()=>{if(auto)highlight(j,i)};c.onclick=()=>highlight(j,i,true);row.appendChild(c);}wall.appendChild(row);}}
+function highlight(n,d,plus=false){const [sn,sd]=simplify(n,d);info.innerHTML=`${n}/${d} → ${sn}/${sd}`;document.querySelectorAll('.cell').forEach(c=>{const a=+c.dataset.num,b=+c.dataset.den;c.classList.toggle('highlight',a*d===b*n);});if(plus){score+=5;scoreEl.textContent=score;}}
+function startTimer(){clearInterval(interval);time=60;timeEl.textContent=time;interval=setInterval(()=>{time--;timeEl.textContent=time;if(time<=0){clearInterval(interval);alert('⏰ Time up! Your score: '+score);saveScore(score);score=0;scoreEl.textContent=0;}},1000);}
+function saveScore(s){const best=JSON.parse(localStorage.getItem('fraq-leader')||'[]');best.push({s,date:new Date().toLocaleTimeString()});best.sort((a,b)=>b.s-a.s);localStorage.setItem('fraq-leader',JSON.stringify(best.slice(0,5)));}
+function showLeader(){const best=JSON.parse(localStorage.getItem('fraq-leader')||'[]');if(!best.length)return alert('No records yet.');alert('🏆 Leaderboard:\n'+best.map((b,i)=>`${i+1}. ${b.s} pts (${b.date})`).join('\n'));}
+regen.onclick=()=>build(+rows.value);
+document.getElementById('auto').onclick=()=>auto=!auto;
+document.getElementById('theme').onclick=()=>{dark=!dark;document.body.style.background=dark?'radial-gradient(circle at top,var(--bg1),var(--bg2))':'linear-gradient(160deg,#fff,#e0e0ff)';document.body.style.color=dark?'white':'black';};
+document.getElementById('leader').onclick=showLeader;
+quiz.onclick=()=>{score=0;scoreEl.textContent=score;startTimer();};
+// animated quantum waves
+const canvas=document.getElementById('canvas-bg');const ctx=canvas.getContext('2d');function resize(){canvas.width=innerWidth;canvas.height=innerHeight;}window.onresize=resize;resize();let t=0;function loop(){ctx.clearRect(0,0,canvas.width,canvas.height);for(let i=0;i<5;i++){ctx.strokeStyle=`hsla(${(t*20+i*60)%360},100%,60%,0.15)`;ctx.beginPath();for(let x=0;x<canvas.width;x+=6){ctx.lineTo(x,canvas.height/2+Math.sin(x/80+t+i)*60*Math.cos(t/3+i));}ctx.stroke();}t+=0.02;requestAnimationFrame(loop);}loop();
+// audio feedback
+const clickSound=new Audio('data:audio/wav;base64,UklGRoABAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAAAA');document.body.addEventListener('click',()=>clickSound.play());
+// particle burst on highlight
+function burst(x,y){const p=document.createElement('div');p.style.position='absolute';p.style.left=x+'px';p.style.top=y+'px';p.style.width='6px';p.style.height='6px';p.style.borderRadius='50%';p.style.background='var(--accent2)';p.style.boxShadow='0 0 10px var(--accent2)';p.style.pointerEvents='none';document.body.appendChild(p);let dx=(Math.random()-0.5)*8,dy=(Math.random()-0.5)*8;let life=30;const anim=setInterval(()=>{x+=dx;y+=dy;dy+=0.3;p.style.left=x+'px';p.style.top=y+'px';p.style.opacity=life/30;life--;if(life<=0){clearInterval(anim);p.remove();}},16);}document.addEventListener('click',e=>burst(e.clientX,e.clientY));
+build(12);
+</script>
+</body>
+</html>
